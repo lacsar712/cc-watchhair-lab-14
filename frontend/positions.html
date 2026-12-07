@@ -32,6 +32,28 @@
       </form>
     </section>
     <section class="card">
+      <h2>位差升档（档位与温湿采样对同笔落账）</h2>
+      <form id="upgrade-form" class="grid-form" data-write-only>
+        <label>记录ID<input name="pos_id" type="number" required /></label>
+        <label>目标档位<input name="status" type="text" value="正式" required /></label>
+        <label>温度℃<input name="temp_c" type="number" step="0.1" required /></label>
+        <label>湿度%<input name="rh_pct" type="number" step="0.1" required /></label>
+        <button type="submit" data-write-only>原子升档</button>
+        <button type="button" id="btn-intent" data-write-only>先落升档意图</button>
+      </form>
+      <p class="muted">采样对空则升档不进正式；升档徽 <span id="upgrade-badge" class="chip warn">未核</span></p>
+    </section>
+    <section class="card">
+      <h2>升档凭证 / 采样进度 / 账实联查</h2>
+      <div class="row">
+        <label>凭证ID<input id="intent-id" type="number" placeholder="意图ID" /></label>
+        <button type="button" id="btn-promote" data-write-only>升正</button>
+        <button type="button" id="btn-refresh-intents">刷新凭证</button>
+      </div>
+      <pre id="intents-box" class="mono"></pre>
+      <pre id="reconcile-box" class="mono"></pre>
+    </section>
+    <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>
     </section>

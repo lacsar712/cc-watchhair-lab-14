@@ -23,6 +23,16 @@
         await refresh();
       } catch (ex) { WH.flash(ex, true); }
     };
+    document.getElementById("btn-comp").onclick = async () => {
+      try {
+        const bal = document.getElementById("comp-bal").value.trim();
+        const out = await WH.get(api + "/comp-readiness?bal_no=" + encodeURIComponent(bal));
+        document.getElementById("comp-out").textContent = JSON.stringify(out, null, 2);
+        const badge = document.getElementById("comp-badge");
+        if (out.ok) { badge.className = "chip ok"; badge.textContent = "可温补"; }
+        else { badge.className = "chip warn"; badge.textContent = "读采样空"; }
+      } catch (ex) { WH.flash(ex, true); }
+    };
     document.getElementById("btn-cross").onclick = async () => {
       try {
         const ref = document.getElementById("cross-ref").value.trim();

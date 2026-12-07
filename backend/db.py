@@ -97,6 +97,47 @@ CREATE TABLE IF NOT EXISTS final_cert(
   created_at TEXT,
   updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS th_sample(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pair_no TEXT NOT NULL,
+  bal_no TEXT NOT NULL,
+  pos_id INTEGER,
+  intent_id INTEGER,
+  temp_c REAL NOT NULL,
+  rh_pct REAL NOT NULL,
+  status TEXT NOT NULL,
+  note TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS pos_upgrade_intent(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  voucher_no TEXT NOT NULL UNIQUE,
+  pos_id INTEGER NOT NULL,
+  bal_no TEXT NOT NULL,
+  from_status TEXT NOT NULL,
+  to_status TEXT NOT NULL,
+  temp_c REAL,
+  rh_pct REAL,
+  state TEXT NOT NULL,
+  note TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_intent_pending_bal
+  ON pos_upgrade_intent(bal_no) WHERE state='待升正';
+CREATE TABLE IF NOT EXISTS pos_grade_archive(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pos_id INTEGER NOT NULL,
+  bal_no TEXT NOT NULL,
+  old_status TEXT NOT NULL,
+  new_status TEXT NOT NULL,
+  intent_id INTEGER,
+  actor TEXT,
+  created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
@@ -116,7 +157,7 @@ def now_iso() -> str:
 
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 

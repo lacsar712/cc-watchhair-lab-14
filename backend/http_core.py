@@ -129,6 +129,74 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ---- 位差升档专用写口/联读（甲案原子 + 乙案意图升正）----
+    if path.startswith("/api/positions/") or path.startswith("/api/temps/comp-readiness"):
+        from services import positions_svc, temps_svc
+        parts = path.strip("/").split("/")
+        if method == "POST" and len(parts) == 4 and parts[2].isdigit() and parts[3] in ("upgrade", "upgrade-intent"):
+            try:
+                u = require_write(req)
+            except PermissionError as e:
+                return json_bytes({"error": str(e)}, 403) + (None, None, None)
+            try:
+                if parts[3] == "upgrade":
+                    item = positions_svc.upgrade(int(parts[2]), str((body or {}).get("status") or ""), (body or {}).get("th_pair"), u["username"])
+                else:
+                    item = positions_svc.upgrade_intent(int(parts[2]), str((body or {}).get("status") or ""), (body or {}).get("th_pair"), u["username"])
+            except ValueError as e:
+                return json_bytes({"error": str(e)}, 400) + (None, None, None)
+            return json_bytes({"item": item}) + (None, None, None)
+        if method == "GET" and parts[1] == "positions" and len(parts) == 3 and parts[2] == "intents":
+            try:
+                require_login(req)
+            except PermissionError:
+                return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return json_bytes({"items": positions_svc.list_intents()}) + (None, None, None)
+        if method == "POST" and parts[1] == "positions" and len(parts) == 5 and parts[2] == "intents" and parts[4] == "promote":
+            try:
+                u = require_write(req)
+            except PermissionError as e:
+                return json_bytes({"error": str(e)}, 403) + (None, None, None)
+            try:
+                item = positions_svc.promote_intent(int(parts[3]), u["username"])
+            except ValueError as e:
+                return json_bytes({"error": str(e)}, 400) + (None, None, None)
+            return json_bytes({"item": item}) + (None, None, None)
+        if method == "POST" and parts[1] == "positions" and len(parts) == 5 and parts[2] == "intents" and parts[4] == "thpair":
+            try:
+                u = require_write(req)
+            except PermissionError as e:
+                return json_bytes({"error": str(e)}, 403) + (None, None, None)
+            try:
+                item = positions_svc.stage_thpair(int(parts[3]), (body or {}).get("th_pair"), u["username"])
+            except ValueError as e:
+                return json_bytes({"error": str(e)}, 400) + (None, None, None)
+            return json_bytes({"item": item}) + (None, None, None)
+        if method == "GET" and parts[1] == "positions" and len(parts) == 3 and parts[2] == "th-samples":
+            try:
+                require_login(req)
+            except PermissionError:
+                return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return json_bytes({"items": positions_svc.list_th_samples(req.query.get("bal_no") or None)}) + (None, None, None)
+        if method == "GET" and parts[1] == "positions" and len(parts) == 3 and parts[2] == "th-reconcile":
+            try:
+                require_login(req)
+            except PermissionError:
+                return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return json_bytes(positions_svc.reconcile_thpairs()) + (None, None, None)
+        if method == "GET" and parts[1] == "positions" and len(parts) == 3 and parts[2] == "archive":
+            try:
+                require_login(req)
+            except PermissionError:
+                return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return json_bytes({"items": positions_svc.list_archive()}) + (None, None, None)
+        if method == "GET" and parts[1] == "temps" and len(parts) == 3 and parts[2] == "comp-readiness":
+            try:
+                require_login(req)
+            except PermissionError:
+                return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return json_bytes(temps_svc.comp_readiness(req.query.get("bal_no") or "")) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"

@@ -82,6 +82,25 @@ def search_keyword(kw: str) -> list[dict[str, Any]]:
     return [r for r in rows if kw in "|".join(str(v) for v in r.values())]
 
 
+def comp_readiness(bal_no: str) -> dict[str, Any]:
+    """温补待办读采样集合：无正式温湿采样对，温补灯不亮（不漂派工）。"""
+    bal_no = (bal_no or "").strip()
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM th_sample WHERE bal_no=? AND status='正式' ORDER BY id DESC",
+            (bal_no,),
+        ).fetchall()
+    samples = [dict(r) for r in rows]
+    ok = bool(samples)
+    return {
+        "bal_no": bal_no,
+        "ok": ok,
+        "samples": len(samples),
+        "detail": ("采样对齐全，可温补" if ok else "温度补偿读采样空"),
+        "latest": samples[0] if samples else None,
+    }
+
+
 def summarize() -> dict[str, Any]:
     rows = list_items(500)
     by: dict[str, int] = {}
